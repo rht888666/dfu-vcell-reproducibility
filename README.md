@@ -38,3 +38,16 @@ This archive is publicly available at https://github.com/rht888666/dfu-vcell-rep
 - `S50_redraw_figures.py` - regeneration of Figures 1-4 from the harmonized outputs.
 
 `processed_results/MASTER_numbers.json` is the single consolidated source of every number reported in the revised manuscript. Key corrections relative to the original submission: exact two-sided (not one-sided) permutation tests; Figure 1 / Table 3 / text generated from one donor-level table; CRISPRa Axis-M7 Z for EGR3 recomputed as 12.35; smooth-muscle pooled scores recomputed (F7 +0.485, F7-CT -0.129, F7e -0.058, F7e+CT +0.462); GSE245703 excluded (single library per group).
+
+## Round-2 revision update (v1.2.2)
+
+Corrections and additions relative to v1.2.1-revision:
+- `code/reanalysis_round1/S41_gse165816_exact.py`: restored the archived progress computation (`progress_raw` / `progress_lin` in z units); a full rerun now reproduces every archived GSE165816 value exactly.
+- `code/reanalysis_round1/S69_depth_diag_progress.py`: F7e panel corrected to the six-gene definition used throughout (COL1A1, COL1A2, COL3A1, FN1, POSTN, LOX) and F1 to WNT5A; Table 5 F7e residual-depth diagnostics regenerated (linear r = -0.114, rank r = +0.015). F7 values are unchanged.
+- `code/reanalysis_round1/S67_patch_round4.py`, `S68_ms_patch_round4.py`: panel strings corrected to LOX.
+- `code/S26b_global_gradient.py`: hard-coded absolute path replaced by a portable relative path.
+- `code/S12_crosscohort_GSE231643.py`: added; generates `processed_tables/S12_GSE231643_samples.csv`.
+- `code/reanalysis_round1/S50_redraw_figures.py`: Figures 1-4 redrawn as 2 x 2 layouts at 600 dpi (PNG + vector PDF in `figures/`); Figure 2C now plots the F6 / F6-F5 / F6-F1 distance gradient that matches the Table 4 spot-level correlations.
+- `verification/` and `code/S70_*.py`, `code/S71*.py`: independent verification that the drug-connectivity scores and immune/vascular fractions in the original Figure 5B/5C were illustrative placeholders not supported by public data (LINCS L1000 via Enrichr; GSE165816). See `verification/VERIFICATION_REPORT.md`. These analyses are not part of the revised manuscript.
+
+Scripts are intended to be run from the project root.

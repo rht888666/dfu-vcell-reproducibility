@@ -136,7 +136,7 @@ for gname, ggenes in GATES.items():
     P.to_csv(OUT/f'S41_library_table_{gname}.csv', index=False)
     gr = {'n_selected_cells': int(len(sel)), 'n_libraries': int(len(P)),
           'group_counts': {g:int((P.group==g).sum()) for g in sorted(P.group.unique())},
-          'tests': {}, 'progress': {}, 'depth': {}}
+          'tests': {}, 'depth': {}}
     hmask = P.group=='Healer'; nmask = P.group=='NonHealer'
     print('  libraries H/NH:', hmask.sum(), nmask.sum())
     for k in PROG:
@@ -148,17 +148,20 @@ for gname, ggenes in GATES.items():
     # UMI difference test
     o,p2,tot = exact_two_sided(P.loc[hmask,'umi'].values, P.loc[nmask,'umi'].values)
     gr['tests']['umi'] = {'diff': o, 'p_two_sided_exact': p2, 'healer_mean': float(P.loc[hmask,'umi'].mean()), 'nonhealer_mean': float(P.loc[nmask,'umi'].mean())}
-    # composite progress on rank-residualized (F6,F7) library means, clipped [0,1]
-    pts = P[['F6_rank','F7_rank']].values
-    prog, dist = project_progress(pts, mean_traj)
-    P['progress'] = prog; P['progress_dist'] = dist
-    o,p2,tot = exact_two_sided(P.loc[hmask,'progress'].values, P.loc[nmask,'progress'].values)
-    gr['progress'] = {'diff': o, 'p_two_sided_exact': p2,
-                      'healer_mean': float(P.loc[hmask,'progress'].mean()), 'nonhealer_mean': float(P.loc[nmask,'progress'].mean()),
-                      'n_clipped_0': int((prog==0).sum()), 'n_clipped_1': int((prog==1).sum()),
-                      'note':'heuristic cross-dataset projection in z units; clipped to [0,1]'}
+    # composite progress on raw and linear-residualized (F6,F7) library means, clipped [0,1]
+    for sc in ['raw','lin']:
+        pts = P[[f'F6_{sc}',f'F7_{sc}']].values
+        prog, dist = project_progress(pts, mean_traj)
+        P[f'progress_{sc}'] = prog
+        o,p2,tot = exact_two_sided(prog[hmask.values], prog[nmask.values])
+        gr[f'progress_{sc}'] = {'diff': o, 'p_two_sided_exact': p2,
+                          'healer_mean': float(prog[hmask.values].mean()), 'nonhealer_mean': float(prog[nmask.values].mean()),
+                          'n_clipped_0': int((prog==0).sum()), 'n_clipped_1': int((prog==1).sum()),
+                          'rho_umi_all': float(spearmanr(prog, P['umi'].values)[0]),
+                          'rho_umi_dfu': float(spearmanr(prog[(hmask|nmask).values], P.loc[(hmask|nmask),'umi'].values)[0]),
+                          'note':'heuristic cross-dataset projection in z units; clipped to [0,1]'}
     # depth correlations at library level
-    for col in ['F7_raw','F7e_raw','F6_raw','progress']:
+    for col in ['F7_raw','F7e_raw','F6_raw','progress_raw']:
         v = P[col].values
         r_all = spearmanr(v, P['umi'].values)
         dful = P[P.group.isin(['Healer','NonHealer'])]
@@ -177,5 +180,5 @@ g = results['gates']['primary_S25_gate']
 for col in ['F7_raw','F7_rank','F7e_raw','F7e_rank','F6_rank','F1_rank','F5_rank','umi']:
     t = g['tests'][col]
     print(col, 'diff', round(t['diff'],4), 'p2', round(t['p_two_sided_exact'],4))
-print('progress', g['progress'])
+print('progress_raw', g['progress_raw']); print('progress_lin', g['progress_lin'])
 print('depth', json.dumps(g['depth'], indent=1)[:800])

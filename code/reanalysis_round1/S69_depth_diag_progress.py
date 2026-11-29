@@ -16,11 +16,11 @@ GATES = {
     'collagen_free_gate': ['DCN','LUM','PDGFRA','VIM'],
 }
 PROG = {
- 'F1':['COL13A1','COL23A1','SFRP2','CRABP1','APCDD1'],
+ 'F1':['COL13A1','COL23A1','SFRP2','CRABP1','WNT5A'],
  'F5':['SCN7A','SOX10','PLP1','NGFR','S100B'],
  'F6':['CXCL8','MMP3','CHI3L1','CXCL1','CCL2'],
  'F7':['LRRC15','SFRP4','ASPN','POSTN','CTHRC1','ACTA2','TAGLN'],
- 'F7e':['COL1A1','COL1A2','COL3A1','FN1','POSTN','MMP2'],
+ 'F7e':['COL1A1','COL1A2','COL3A1','FN1','POSTN','LOX'],
 }
 
 def rank_resid(s, rc):

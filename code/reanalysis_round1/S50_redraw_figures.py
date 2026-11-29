@@ -24,7 +24,7 @@ df = pd.read_csv(REA / 'S40_donor_timepoint_programs.csv')
 def dmat(prog):
     return {d: [df[(df.donor == d) & (df.tp == t)][prog].values[0] for t in DAYS] for d in DC}
 
-fig, axes = plt.subplots(1, 4, figsize=(13.2, 3.3))
+fig, axes = plt.subplots(2, 2, figsize=(7.2, 5.8)); axes = axes.flatten()
 # A state space F6 vs F7e
 ax = axes[0]
 for d in DC:
@@ -33,10 +33,14 @@ for d in DC:
         ax.annotate('', xy=(f6[i + 1], f7[i + 1]), xytext=(f6[i], f7[i]),
                     arrowprops=dict(arrowstyle='->', color=DC[d], lw=1.4, alpha=0.85))
     ax.scatter(f6, f7, c=DC[d], s=28, zorder=5, label=d)
+    offs = {('PWH26', 'D30'): (7, -9), ('PWH27', 'D30'): (-22, 2), ('PWH28', 'D30'): (7, 1),
+            ('PWH26', 'D0'): (7, -4), ('PWH27', 'D0'): (-18, 4), ('PWH28', 'D0'): (5, 5)}
     for i, t in enumerate(DAYS):
-        ax.annotate(t, (f6[i], f7[i]), textcoords='offset points', xytext=(4, 4), fontsize=7, color=DC[d])
+        if t in ('D0', 'D30'):
+            ax.annotate(t, (f6[i], f7[i]), textcoords='offset points', xytext=offs[(d, t)], fontsize=7, color=DC[d])
 ax.axhline(0, color='grey', lw=0.5, ls=':'); ax.axvline(0, color='grey', lw=0.5, ls=':')
 ax.set_xlabel('F6 inflammatory score (z)'); ax.set_ylabel('F7e matrix score (z)')
+ax.set_xlim(left=-0.215)
 ax.set_title('A  Donor state-space trajectories', loc='left', fontsize=10)
 ax.legend(frameon=False, fontsize=8)
 # B time courses
@@ -46,13 +50,14 @@ for prog, col, lab in [('F6', '#e41a1c', 'F6 (inflammatory)'), ('F7e', '#08519c'
     for t in DAYS:
         vals = [df[(df.donor == d) & (df.tp == t)][prog].values[0] for d in DC]
         means.append(np.mean(vals))
-        ax.scatter([XC[t]] * 3, vals, color=col, s=12, alpha=0.55, zorder=3)
-    ax.plot([XC[t] for t in DAYS], means, color=col, lw=2.2, marker='o', ms=5, label=lab, zorder=4)
+        ax.scatter([DAYS.index(t)] * 3, vals, color=col, s=12, alpha=0.55, zorder=3)
+    ax.plot(range(4), means, color=col, lw=2.2, marker='o', ms=5, label=lab, zorder=4)
 ax.axhline(0, color='grey', lw=0.5, ls=':')
 ax.set_xlabel('Day after wounding'); ax.set_ylabel('program score (z)')
 ax.set_title('B  Donor-level time courses', loc='left', fontsize=10)
 ax.legend(frameon=False, fontsize=8)
-ax.set_xticks([0, 1, 7, 30])
+ax.set_xticks(range(4)); ax.set_xticklabels(['0', '1', '7', '30'], fontsize=8)
+ax.set_ylim(top=0.82)
 # C D0->D30 change per program
 ax = axes[2]
 progs = ['F1', 'F5', 'F6', 'F6i', 'F7', 'F7noCT', 'F7e']
@@ -81,10 +86,10 @@ for yi, (p, lab, c) in enumerate(zip(order, labels, colors)):
     ax.text(hi + 1.2, yi, f"range {a['range']:.1f}\u00b0", va='center', fontsize=7.5)
 ax.set_yticks(range(4)); ax.set_yticklabels(labels, fontsize=8)
 ax.set_xlabel('donor resultant angle (\u00b0)')
-ax.set_title('D  Angular dispersion & ablation', loc='left', fontsize=10)
+ax.set_title('D  Angular dispersion', loc='left', fontsize=10)
 ax.set_xlim(98, 145)
-plt.tight_layout()
-plt.savefig(OUT / 'Figure1_longitudinal.png', dpi=300); plt.savefig(OUT / 'Figure1_longitudinal.pdf')
+plt.tight_layout(w_pad=2.2)
+plt.savefig(OUT / 'Figure1_longitudinal.png', dpi=600); plt.savefig(OUT / 'Figure1_longitudinal.pdf')
 plt.close()
 print('fig1 done')
 
@@ -112,7 +117,7 @@ FIBCAT = ['FB1', 'FB2', 'Dermis1', 'Dermis2', 'Papillary_dermis', 'Wound_edges',
 def fibsel(mask):
     return mask & (SP.AnnoType.isin(FIBCAT))
 
-fig, axes = plt.subplots(1, 4, figsize=(13.2, 3.3))
+fig, axes = plt.subplots(2, 2, figsize=(7.2, 5.8)); axes = axes.flatten()
 # A temporal donor-level
 ax = axes[0]
 isfib = SP.AnnoType.isin(FIBCAT)
@@ -130,7 +135,7 @@ for prog, col in [('F7', '#cb181d'), ('F7e', '#08519c')]:
     ax.plot(range(4), mv, color=col, lw=2.4, marker='o', ms=5, label=prog)
 ax.set_xticks(range(4)); ax.set_xticklabels(['D0', 'D1', 'D7', 'D30'], fontsize=8)
 ax.axhline(0, color='grey', lw=0.5, ls=':')
-ax.set_ylabel('depth-residualized z'); ax.set_title('A  Temporal dynamics (fibroblast compartments)', loc='left', fontsize=10)
+ax.set_ylabel('depth-residualized z'); ax.set_title('A  Temporal dynamics (fibroblasts)', loc='left', fontsize=9.5)
 ax.legend(frameon=False, fontsize=8)
 # B compartment heatmap at Wound7
 ax = axes[1]
@@ -158,17 +163,20 @@ ax = axes[2]
 try:
     ed = pd.read_csv(TAB / 'S29_edge_dist.csv')
     mrg = SP.merge(ed[['barcode', 'h5_stem', 'edge_dist']], on=['barcode', 'h5_stem'], how='left')
-    w7d = mrg[(mrg.Condition == 'Wound7') & mrg.edge_dist.notna() & mrg.AnnoType.isin(FIBCAT)].copy()
+    w7d = mrg[(mrg.Condition == 'Wound7') & mrg.edge_dist.notna()].copy()  # all wound spots, matching Table 4 statistics
     bins = np.quantile(w7d.edge_dist, [0, .25, .5, .75, 1.0])
     bins = np.unique(bins)
     w7d['db'] = pd.cut(w7d.edge_dist, bins, include_lowest=True)
-    for prog, col in [('F7', '#cb181d'), ('F7e', '#08519c')]:
+    # plot the F6-inflammatory family matching Table 4: F6_res, F6-F5, F6-F1 (depth-residualized columns)
+    w7d['F6mF5'] = w7d['F6_res'] - w7d['F5_res']
+    w7d['F6mF1'] = w7d['F6_res'] - w7d['F1_res']
+    for prog, col, lab in [('F6_res', '#e41a1c', 'F6'), ('F6mF5', '#08519c', 'F6-F5'), ('F6mF1', '#2ca02c', 'F6-F1')]:
         for dn in DON:
             sub = w7d[w7d.Donor == dn]
-            g = sub.groupby('db', observed=True)[prog + '_gz'].mean()
+            g = sub.groupby('db', observed=True)[prog].mean()
             if len(g) >= 3: ax.plot(range(len(g)), g.values, color=col, alpha=0.35, lw=1)
-        g = w7d.groupby('db', observed=True)[prog + '_gz'].mean()
-        ax.plot(range(len(g)), g.values, color=col, lw=2.4, marker='o', ms=5, label=prog)
+        g = w7d.groupby('db', observed=True)[prog].mean()
+        ax.plot(range(len(g)), g.values, color=col, lw=2.4, marker='o', ms=5, label=lab)
     nb = len(bins) - 1
     ax.set_xticks(range(nb)); ax.set_xticklabels(['nearest', 'near', 'far', 'farthest'][:nb], fontsize=7.5)
 except Exception as e:
@@ -189,10 +197,10 @@ for i, (dn, col) in enumerate(DON.items()):
 ax.axhline(0, color='black', lw=0.8)
 ax.set_xticks(x); ax.set_xticklabels(['F7', 'F7\u2212CT', 'F7e', 'F7e+CT'], fontsize=8)
 ax.set_ylabel('smooth-muscle spot score (z)')
-ax.set_title('D  Smooth-muscle enrichment & ablation', loc='left', fontsize=10)
+ax.set_title('D  Smooth-muscle ablation', loc='left', fontsize=10)
 ax.legend(frameon=False, fontsize=7, ncol=2)
-plt.tight_layout()
-plt.savefig(OUT / 'Figure2_spatial.png', dpi=300); plt.savefig(OUT / 'Figure2_spatial.pdf')
+plt.tight_layout(w_pad=2.2)
+plt.savefig(OUT / 'Figure2_spatial.png', dpi=600); plt.savefig(OUT / 'Figure2_spatial.pdf')
 plt.close()
 print('fig2 done')
 
@@ -203,14 +211,14 @@ s21 = pd.read_csv(TAB / 'S21_GSE223964_samples.csv')
 g16 = M['gse165816']['primary_S25_gate']
 co23 = M['cohorts']['GSE231643']
 co22 = M['cohorts']['GSE223964']
-fig, axes = plt.subplots(1, 4, figsize=(13.2, 3.3))
+fig, axes = plt.subplots(2, 2, figsize=(7.2, 5.8)); axes = axes.flatten()
 # A depth confound scatter
 ax = axes[0]
 for grp, col in [('Healer', '#2171b5'), ('NonHealer', '#cb181d')]:
     sub = s41[s41.group == grp]
     ax.scatter(np.log10(sub.umi), sub.F7_raw, c=col, s=34, alpha=0.85, label=grp)
 ax.set_xlabel('log10 UMI per library'); ax.set_ylabel('F7 raw score (z)')
-ax.set_title('A  GSE165816: score vs sequencing depth', loc='left', fontsize=10)
+ax.set_title('A  Score vs sequencing depth', loc='left', fontsize=10)
 ax.legend(frameon=False, fontsize=8)
 # B forest: exact two-sided effects
 ax = axes[1]
@@ -223,12 +231,10 @@ for yi, (lab, t) in enumerate(rows):
         d = d / 36119.0
     c = '#08519c' if p < 0.05 else '#999999'
     ax.scatter(d, yi, color=c, s=60, zorder=3)
-    ax.text(d + 0.02 if d >= 0 else d - 0.02, yi, f"p={p:.3f}", va='center',
-            ha='left' if d >= 0 else 'right', fontsize=7.5)
 ax.axvline(0, color='black', lw=0.8, ls='--')
-ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows], fontsize=8)
-ax.set_xlabel('Healer \u2212 NonHealer (z or scaled rank units)')
-ax.set_title('B  GSE165816 exact two-sided tests', loc='left', fontsize=10)
+ax.set_yticks(range(len(rows))); ax.set_yticklabels([f"{r[0]}  (p={r[1]['p_two_sided_exact']:.3f})" for r in rows], fontsize=7.5)
+ax.set_xlabel('Healer \u2212 NonHealer\n(z or scaled rank units)')
+ax.set_title('B  GSE165816 exact tests', loc='left', fontsize=10)
 # C GSE231643 programs raw/res
 ax = axes[2]
 rows = []
@@ -241,12 +247,10 @@ for yi, (lab, t) in enumerate(rows):
     p = t['p_two_sided_exact']
     c = '#08519c' if p < 0.05 else '#999999'
     ax.scatter(t['diff'], yi, color=c, s=60, zorder=3)
-    ax.text(t['diff'] + 0.02 if t['diff'] >= 0 else t['diff'] - 0.02, yi, f"p={p:.3f}", va='center',
-            ha='left' if t['diff'] >= 0 else 'right', fontsize=7.5)
 ax.axvline(0, color='black', lw=0.8, ls='--')
-ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows], fontsize=8)
+ax.set_yticks(range(len(rows))); ax.set_yticklabels([f"{r[0]}  (p={r[1]['p_two_sided_exact']:.3f})" for r in rows], fontsize=7.5)
 ax.set_xlabel('Healer \u2212 NonHealer (z)')
-ax.set_title('C  GSE231643 exact two-sided tests', loc='left', fontsize=10)
+ax.set_title('C  GSE231643 exact tests', loc='left', fontsize=10)
 # D GSE223964 + library strip for GSE231643 F6
 ax = axes[3]
 rows = [(prog, co22['tests'][prog]) for prog in ['F6', 'F7e', 'F1'] if prog in co22['tests']]
@@ -254,21 +258,19 @@ for yi, (lab, t) in enumerate(rows):
     p = t['p_two_sided_exact']
     c = '#08519c' if p < 0.05 else '#999999'
     ax.scatter(t['diff'], yi, color=c, s=60, zorder=3)
-    ax.text(t['diff'] + 0.02 if t['diff'] >= 0 else t['diff'] - 0.02, yi, f"p={p:.3f}", va='center',
-            ha='left' if t['diff'] >= 0 else 'right', fontsize=7.5)
 ax.axvline(0, color='black', lw=0.8, ls='--')
-ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows], fontsize=8)
-ax.set_xlabel('diabetic \u2212 non-diabetic ulcer (z)')
-ax.set_title('D  GSE223964 exact two-sided tests', loc='left', fontsize=10)
-plt.tight_layout()
-plt.savefig(OUT / 'Figure3_clinical.png', dpi=300); plt.savefig(OUT / 'Figure3_clinical.pdf')
+ax.set_yticks(range(len(rows))); ax.set_yticklabels([f"{r[0]}  (p={r[1]['p_two_sided_exact']:.3f})" for r in rows], fontsize=7.5)
+ax.set_xlabel('diabetic \u2212 non-diabetic (z)')
+ax.set_title('D  GSE223964 exact tests', loc='left', fontsize=10)
+plt.tight_layout(w_pad=2.2)
+plt.savefig(OUT / 'Figure3_clinical.png', dpi=600); plt.savefig(OUT / 'Figure3_clinical.pdf')
 plt.close()
 print('fig3 done')
 
 # ================= FIGURE 4: CRISPRa =================
 rk = pd.read_csv(REA / 'S42_full_rankings.csv')
 cr = M['crispra']
-fig, axes = plt.subplots(1, 4, figsize=(13.2, 3.3))
+fig, axes = plt.subplots(2, 2, figsize=(7.2, 5.8)); axes = axes.flatten()
 # A scatter cos AxisA vs AxisM7
 ax = axes[0]
 top = rk.nsmallest(60, 'rank_AxisA_contractile_inclusive')
@@ -284,7 +286,7 @@ lim = max(top.cos_AxisA_contractile_inclusive.max(), top.cos_AxisM7_measured_mat
 ax.plot([0, lim], [0, lim], color='grey', lw=0.6, ls=':')
 ax.set_xlabel('cosine to Axis-A (contractile-inclusive)')
 ax.set_ylabel('cosine to Axis-M7 (measured matrix)')
-ax.set_title('A  CRISPRa alignment, two axis definitions', loc='left', fontsize=10)
+ax.set_title('A  CRISPRa axis alignment', loc='left', fontsize=10)
 # B dumbbell key TFs across 3 vectors
 ax = axes[1]
 tfs = ['EGR3', 'EBF2', 'ZNF827', 'ZNF232', 'KLF4', 'FOSL2']
@@ -301,9 +303,9 @@ for yi, tf in enumerate(tfs):
 ax.set_yticks(range(len(tfs))); ax.set_yticklabels(tfs, fontsize=8)
 handles = [plt.Line2D([0], [0], marker='o', color='w', markerfacecolor=c, ms=7, label=l)
            for c, l in zip(['#cb181d', '#08519c', '#2ca02c'], vlabs)]
-ax.legend(handles=handles, frameon=False, fontsize=7.5, loc='lower right')
+ax.legend(handles=handles, frameon=False, fontsize=7.5, loc='upper right')
 ax.set_xlabel('cosine similarity to axis')
-ax.set_title('B  Key TF alignment across axis definitions', loc='left', fontsize=10)
+ax.set_title('B  Key TF alignment', loc='left', fontsize=10)
 # C EGR3 perturbation profile
 ax = axes[2]
 ep = cr['egr3_profile']
@@ -316,8 +318,8 @@ ax.barh(range(len(genes)), vals, color=cols)
 ax.set_yticks(range(len(genes))); ax.set_yticklabels(genes, fontsize=6.5)
 ax.axvline(0, color='black', lw=0.8)
 ax.set_xlabel('EGR3 perturbation effect (z)')
-ax.set_title('C  EGR3 perturbation profile (measured panel genes)', loc='left', fontsize=10)
-ax.text(0.02,0.02,'not measured: '+', '.join(unmeas),transform=ax.transAxes,fontsize=6.5,color='#666666')
+ax.set_title('C  EGR3 perturbation profile', loc='left', fontsize=10)
+ax.text(0.98,0.02,'not measured: '+', '.join(unmeas),transform=ax.transAxes,fontsize=6.5,color='#666666',ha='right')
 # D LOGO + axis sensitivity for EGR3
 ax = axes[3]
 logo = cr['logo']
@@ -328,9 +330,10 @@ ax.axhline(0, color='grey', lw=0.6, ls=':')
 ax.set_xlim(-0.5, 0.5); ax.set_xticks([])
 ax.set_ylabel('cosine to Axis-M7 (leave-one-out)')
 mn, mx = min(lv), max(lv)
-ax.set_title(f"D  EGR3 leave-one-out stability (rank 1 in 7/7; cos {mn:.3f}\u2013{mx:.3f})", loc='left', fontsize=9)
-plt.tight_layout()
-plt.savefig(OUT / 'Figure4_crispra.png', dpi=300); plt.savefig(OUT / 'Figure4_crispra.pdf')
+ax.set_title("D  EGR3 leave-one-out stability", loc='left', fontsize=10)
+ax.text(0.03, 0.30, f"rank 1 in 7/7; cos {mn:.3f}\u2013{mx:.3f}", transform=ax.transAxes, fontsize=7, color='#444444')
+plt.tight_layout(w_pad=2.2)
+plt.savefig(OUT / 'Figure4_crispra.png', dpi=600); plt.savefig(OUT / 'Figure4_crispra.pdf')
 plt.close()
 print('fig4 done')
 print('ALL FIGURES DONE')

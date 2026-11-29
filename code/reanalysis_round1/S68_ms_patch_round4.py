@@ -104,7 +104,7 @@ for p in d.paragraphs:
 t2 = d.tables[2]
 if not any('F7e5' in r.cells[0].text for r in t2.rows):
     new_rows = [
-        ('F7e5 structural matrix vector', 'COL1A1, COL1A2, COL3A1, FN1, MMP2',
+        ('F7e5 structural matrix vector', 'COL1A1, COL1A2, COL3A1, FN1, LOX',
          'CRISPRa ranking vector; F7e excluding POSTN, which was not measured in the screen'),
         ('F7-ACTA2/TAGLN ablation panel', 'F7 minus ACTA2 and TAGLN',
          'Contractile-marker ablation; tests mural contribution in longitudinal and spatial analyses'),

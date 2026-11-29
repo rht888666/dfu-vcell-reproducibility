@@ -89,7 +89,7 @@ t2 = d.tables[2]
 print('table2 first cell:', t2.rows[0].cells[0].text.strip()[:40])
 new_rows = [
     ('F7e5', 'F7e excluding POSTN', '5',
-     'COL1A1, COL1A2, COL3A1, FN1, MMP2; used in the CRISPRa ranking because POSTN was not measured in the screen'),
+     'COL1A1, COL1A2, COL3A1, FN1, LOX; used in the CRISPRa ranking because POSTN was not measured in the screen'),
     ('F7-ACTA2/TAGLN', 'F7 contractile-marker ablation', '5',
      'F7 minus ACTA2 and TAGLN; tests contractile-marker contribution'),
     ('F7e+ACTA2/TAGLN', 'F7e plus contractile markers', '8',

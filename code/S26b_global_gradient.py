@@ -26,8 +26,8 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 warnings.filterwarnings('ignore')
-ROOT = Path(r"C:/Users/Administrator/Desktop/虚拟细胞论著投稿")
-OUT = ROOT / "17_DFU_VirtualCell_10plus"
+ROOT = Path(__file__).resolve().parents[1]  # repository root (portable)
+OUT = ROOT / "processed_tables"  # archived inputs/outputs live here
 RNG = np.random.default_rng(20261006)
 
 LOG = []
